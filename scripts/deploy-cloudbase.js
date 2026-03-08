@@ -1,3 +1,4 @@
+const fs = require("fs");
 const { spawnSync } = require("child_process");
 const path = require("path");
 
@@ -6,16 +7,30 @@ const envId = process.env.CLOUDBASE_ENV_ID || process.env.TCB_ENV_ID || process.
 const functionName = process.env.CLOUDBASE_FUNCTION_NAME || "zombie-service";
 const functionPath = process.env.CLOUDBASE_FUNCTION_PATH || "/zombie-api";
 const task = process.argv[2] || "all";
+const functionDir = path.join(rootDir, "cloud", "functions", functionName);
+const functionBootstrapPath = path.join(functionDir, "scf_bootstrap");
 
-function run(command, args) {
+function run(command, args, options = {}) {
   const result = spawnSync(command, args, {
-    cwd: rootDir,
+    cwd: options.cwd || rootDir,
     stdio: "inherit",
-    env: process.env
+    env: options.env || process.env
   });
 
   if (result.status !== 0) {
     process.exit(result.status || 1);
+  }
+}
+
+function ensureExecutable(filePath) {
+  if (!fs.existsSync(filePath)) {
+    return;
+  }
+
+  const stats = fs.statSync(filePath);
+  const mode = stats.mode | 0o111;
+  if (mode !== stats.mode) {
+    fs.chmodSync(filePath, mode);
   }
 }
 
@@ -49,6 +64,8 @@ function deployHosting() {
 }
 
 function deployFunctions() {
+  ensureExecutable(functionBootstrapPath);
+
   run("npx", [
     "-y",
     "-p",
@@ -58,7 +75,7 @@ function deployFunctions() {
     "deploy",
     functionName,
     "--dir",
-    "cloud/functions/zombie-service",
+    ".",
     "--httpFn",
     "--path",
     functionPath,
@@ -66,7 +83,7 @@ function deployFunctions() {
     "--yes",
     "-e",
     envId
-  ]);
+  ], { cwd: functionDir });
 }
 
 ensureEnvId();
@@ -86,5 +103,6 @@ console.log("");
 console.log("CloudBase deployment finished.");
 console.log(`- env: ${envId}`);
 console.log(`- function route: ${functionPath}`);
-console.log("Tip: set the same route as your H5 Cloud API base, for example:");
-console.log("  https://<your-cloud-service-domain>" + functionPath);
+console.log(`- function dir: ${functionDir}`);
+console.log("Tip: if your CloudBase package has HTTP service enabled, H5 API base usually looks like:");
+console.log(`  https://${envId}.service.tcloudbase.com${functionPath}`);

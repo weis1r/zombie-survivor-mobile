@@ -54,7 +54,7 @@
 
 ### 国际 / 通用入口
 
-- `https://zty-game.vercel.app`
+- `https://zombie-survivor-mobile.vercel.app`
 
 ### 中国大陆 / 微信试玩入口
 
@@ -98,6 +98,13 @@
 ```text
 https://<你的服务域名>/zombie-api
 ```
+
+注意：
+
+- `CloudBase` 体验版可以正常托管静态站点
+- 但体验版默认**不能开启 HTTP 服务**
+- 所以如果你还是体验版，国内镜像可以正常玩，排行榜 / 云存档 / 远程分享图会自动回退到本地模式
+- 想启用这些远程接口，需要把 CloudBase 环境升级到支持 HTTP 服务的套餐
 
 前端会自动请求：
 
@@ -174,6 +181,8 @@ CLOUDBASE_ENV_ID=<你的环境ID> npm run deploy:cloudbase
 - 部署静态站点
 - 部署 `cloud/functions/zombie-service`
 - 生成 `zombie-api` 这组排行榜 / 存档 / 分享图接口
+
+如果命令行提示当前套餐无法开启 HTTP 服务，说明你现在的 CloudBase 环境还是体验版；这时静态站点仍然会正常更新，但远程接口不会对外开放。
 
 更完整说明见：
 
