@@ -1,0 +1,5 @@
+page {
+  background: #08111a;
+  color: #f4f8ff;
+  min-height: 100%;
+}

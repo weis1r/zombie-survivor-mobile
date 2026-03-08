@@ -3,7 +3,7 @@ const path = require("path");
 
 const rootDir = path.resolve(__dirname, "..");
 const outputDir = path.join(rootDir, "cloudbase-dist");
-const includePaths = ["index.html", "styles.css", "game.js", "assets"];
+const includePaths = ["index.html", "styles.css", "game.js", "cloud-config.js", "assets"];
 
 function ensureCleanDir(dirPath) {
   fs.rmSync(dirPath, { recursive: true, force: true });

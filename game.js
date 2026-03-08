@@ -22,6 +22,18 @@ const pauseOverlay = document.getElementById("pauseOverlay");
 const gameOverOverlay = document.getElementById("gameOverOverlay");
 const upgradeGrid = document.getElementById("upgradeGrid");
 const summaryText = document.getElementById("summaryText");
+const metaOverlay = document.getElementById("metaOverlay");
+const leaderboardOverlay = document.getElementById("leaderboardOverlay");
+const shareOverlay = document.getElementById("shareOverlay");
+const talentGrid = document.getElementById("talentGrid");
+const metaSummaryText = document.getElementById("metaSummaryText");
+const metaWalletText = document.getElementById("metaWalletText");
+const leaderboardList = document.getElementById("leaderboardList");
+const leaderboardSummaryText = document.getElementById("leaderboardSummaryText");
+const sharePreviewImage = document.getElementById("sharePreviewImage");
+const shareCaptionText = document.getElementById("shareCaptionText");
+const shareDownloadLink = document.getElementById("shareDownloadLink");
+const toast = document.getElementById("toast");
 
 const startButton = document.getElementById("startButton");
 const restartButton = document.getElementById("restartButton");
@@ -35,12 +47,31 @@ const dashCooldownText = document.getElementById("dashCooldownText");
 const joystickArea = document.getElementById("joystickArea");
 const joystickKnob = document.getElementById("joystickKnob");
 const gameUi = document.getElementById("gameUi");
+const metaButton = document.getElementById("metaButton");
+const leaderboardButton = document.getElementById("leaderboardButton");
+const closeMetaButton = document.getElementById("closeMetaButton");
+const closeLeaderboardButton = document.getElementById("closeLeaderboardButton");
+const refreshLeaderboardButton = document.getElementById("refreshLeaderboardButton");
+const profileNameInput = document.getElementById("profileNameInput");
+const cloudApiInput = document.getElementById("cloudApiInput");
+const cloudStatusText = document.getElementById("cloudStatusText");
+const saveProfileButton = document.getElementById("saveProfileButton");
+const syncButton = document.getElementById("syncButton");
+const metaSyncButton = document.getElementById("metaSyncButton");
+const pauseMetaButton = document.getElementById("pauseMetaButton");
+const shareButton = document.getElementById("shareButton");
+const gameOverLeaderboardButton = document.getElementById("gameOverLeaderboardButton");
+const shareCloseButton = document.getElementById("shareCloseButton");
 
 const TAU = Math.PI * 2;
 const view = { width: window.innerWidth, height: window.innerHeight, dpr: 1 };
 const storageKeys = {
-  audioEnabled: "zombie-survivor:audio-enabled"
+  audioEnabled: "zombie-survivor:audio-enabled",
+  metaProgress: "zombie-survivor:meta-progress",
+  profile: "zombie-survivor:profile",
+  cloudApiBase: "zombie-survivor:cloud-api-base"
 };
+const defaultCloudConfig = window.ZOMBIE_SURVIVOR_CLOUD || {};
 
 function spriteFrames(prefix, count) {
   return Array.from({ length: count }, (_, index) => `assets/${prefix}-frame-${index + 1}.svg`);
@@ -111,6 +142,7 @@ const bossArchetypes = [
     id: "charger",
     title: "裂刃暴君",
     spriteKey: "bossCharge",
+    phase2SpriteKey: "bossChargePhase2",
     aura: "rgba(255,96,125,0.52)",
     color: "#ff728f",
     radius: 46,
@@ -121,6 +153,7 @@ const bossArchetypes = [
     id: "plague",
     title: "疫沼主脑",
     spriteKey: "bossPlague",
+    phase2SpriteKey: "bossPlaguePhase2",
     aura: "rgba(122,255,143,0.46)",
     color: "#63e3b4",
     radius: 48,
@@ -131,11 +164,110 @@ const bossArchetypes = [
     id: "bone",
     title: "深墓骨王",
     spriteKey: "bossBone",
+    phase2SpriteKey: "bossBonePhase2",
     aura: "rgba(199,214,255,0.48)",
     color: "#dbe5ff",
     radius: 52,
     speed: 52,
     hp: 1380
+  }
+];
+
+const metaTalentDefs = [
+  {
+    id: "swiftBoots",
+    name: "迅影靴",
+    tag: "机动",
+    cost: 4,
+    description: "初始移动速度永久提升 8%，更容易拉扯尸潮。",
+    requires: [],
+    apply(player) {
+      player.speed *= 1.08;
+    }
+  },
+  {
+    id: "reinforcedSuit",
+    name: "强化战衣",
+    tag: "生存",
+    cost: 4,
+    description: "初始最大生命永久 +24，开局容错更高。",
+    requires: [],
+    apply(player) {
+      player.maxHp += 24;
+      player.hp += 24;
+    }
+  },
+  {
+    id: "weaponTune",
+    name: "武器调谐",
+    tag: "火力",
+    cost: 5,
+    description: "开局伤害 +12%，并微幅缩短射击间隔。",
+    requires: [],
+    apply(player) {
+      player.damage *= 1.12;
+      player.fireInterval *= 0.94;
+    }
+  },
+  {
+    id: "magnetArray",
+    name: "磁轨牵引",
+    tag: "资源",
+    cost: 5,
+    description: "拾取与吸附半径永久提高 28%，刷图更顺手。",
+    requires: ["swiftBoots"],
+    apply(player) {
+      player.pickupRadius *= 1.18;
+      player.magnetRadius *= 1.28;
+    }
+  },
+  {
+    id: "reactorDash",
+    name: "反应堆冲刺",
+    tag: "冲刺",
+    cost: 6,
+    description: "基础冲刺冷却永久减少 0.42 秒。",
+    requires: ["swiftBoots"],
+    apply(player) {
+      state.dash.baseCooldown = Math.max(2.7, state.dash.baseCooldown - 0.42);
+      player.speed *= 1.02;
+    }
+  },
+  {
+    id: "guardianMesh",
+    name: "守护矩阵",
+    tag: "防御",
+    cost: 6,
+    description: "开局直接拥有 1 层护盾，并提高护盾回复效率。",
+    requires: ["reinforcedSuit"],
+    apply(player) {
+      player.maxShield = Math.max(player.maxShield, 1);
+      player.shield = Math.max(player.shield, 1);
+      player.shieldChargeInterval *= 0.84;
+    }
+  },
+  {
+    id: "protoDrone",
+    name: "原型无人机",
+    tag: "召唤",
+    cost: 8,
+    description: "永久解锁开局无人机 1 级，形成第一个局外解锁流派。",
+    requires: ["weaponTune"],
+    apply(player) {
+      player.droneLevel = Math.max(player.droneLevel, 1);
+      player.droneFireCooldown = Math.min(player.droneFireCooldown, 0.3);
+    }
+  },
+  {
+    id: "phaseResonator",
+    name: "相位共振",
+    tag: "冲刺",
+    cost: 8,
+    description: "开局自带 1 级冲刺震波，Boss 战规避更稳定。",
+    requires: ["reactorDash"],
+    apply(player) {
+      player.dashBurstLevel = Math.max(player.dashBurstLevel, 1);
+    }
   }
 ];
 
@@ -145,8 +277,11 @@ const assetSources = {
   runner: spriteFrames("runner", 3),
   brute: spriteFrames("brute", 3),
   bossCharge: spriteFrames("boss-charge", 3),
+  bossChargePhase2: spriteFrames("boss-charge-phase2", 4),
   bossPlague: spriteFrames("boss-plague", 3),
+  bossPlaguePhase2: spriteFrames("boss-plague-phase2", 4),
   bossBone: spriteFrames("boss-bone", 3),
+  bossBonePhase2: spriteFrames("boss-bone-phase2", 4),
   drone: spriteFrames("drone", 2),
   xp: "assets/xp-gem.svg",
   heal: "assets/heal-orb.svg"
@@ -205,7 +340,23 @@ const state = {
   boss: null,
   bossArchetype: null,
   player: null,
+  meta: null,
+  profile: null,
+  lastRun: null,
   mapTheme: mapThemes[0],
+  cloud: {
+    apiBase: "",
+    online: false,
+    syncing: false,
+    status: "当前使用本地存档。",
+    leaderboard: [],
+    leaderboardMode: "local"
+  },
+  share: {
+    dataUrl: "",
+    remoteUrl: "",
+    caption: ""
+  },
   ui: {
     skillSignature: "",
     pauseSkillSignature: "",
@@ -237,6 +388,8 @@ const state = {
   audioStamps: {}
 };
 
+let toastTimer = 0;
+
 function loadBooleanPreference(key, fallback) {
   try {
     const value = window.localStorage.getItem(key);
@@ -247,6 +400,148 @@ function loadBooleanPreference(key, fallback) {
   } catch {
     return fallback;
   }
+}
+
+function loadStringPreference(key, fallback = "") {
+  try {
+    const value = window.localStorage.getItem(key);
+    return value === null ? fallback : value;
+  } catch {
+    return fallback;
+  }
+}
+
+function saveStringPreference(key, value) {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    return;
+  }
+}
+
+function loadJsonPreference(key, fallback) {
+  try {
+    const value = window.localStorage.getItem(key);
+    if (!value) {
+      return fallback;
+    }
+    return JSON.parse(value);
+  } catch {
+    return fallback;
+  }
+}
+
+function saveJsonPreference(key, value) {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    return;
+  }
+}
+
+function safeNumber(value, fallback = 0) {
+  const numeric = Number(value);
+  return Number.isFinite(numeric) ? numeric : fallback;
+}
+
+function createDefaultProfile() {
+  return {
+    id: `survivor-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+    name: `Survivor-${Math.floor(random(100, 999))}`
+  };
+}
+
+function normalizeProfile(raw) {
+  if (!raw || typeof raw !== "object") {
+    return createDefaultProfile();
+  }
+
+  return {
+    id: typeof raw.id === "string" && raw.id ? raw.id : createDefaultProfile().id,
+    name: typeof raw.name === "string" && raw.name.trim() ? raw.name.trim().slice(0, 16) : createDefaultProfile().name
+  };
+}
+
+function createDefaultMetaProgress() {
+  return {
+    version: 1,
+    cores: 0,
+    lifetimeKills: 0,
+    lifetimeBossKills: 0,
+    lifetimeRuns: 0,
+    bestScore: 0,
+    bestTime: 0,
+    unlockedTalents: [],
+    runHistory: []
+  };
+}
+
+function normalizeMetaProgress(raw) {
+  const fallback = createDefaultMetaProgress();
+  if (!raw || typeof raw !== "object") {
+    return fallback;
+  }
+
+  return {
+    version: 1,
+    cores: Math.max(0, safeNumber(raw.cores)),
+    lifetimeKills: Math.max(0, safeNumber(raw.lifetimeKills)),
+    lifetimeBossKills: Math.max(0, safeNumber(raw.lifetimeBossKills)),
+    lifetimeRuns: Math.max(0, safeNumber(raw.lifetimeRuns)),
+    bestScore: Math.max(0, safeNumber(raw.bestScore)),
+    bestTime: Math.max(0, safeNumber(raw.bestTime)),
+    unlockedTalents: Array.isArray(raw.unlockedTalents) ? raw.unlockedTalents.filter((item) => typeof item === "string") : [],
+    runHistory: Array.isArray(raw.runHistory)
+      ? raw.runHistory.slice(0, 20).map((entry) => ({
+        id: typeof entry.id === "string" ? entry.id : `run-${Math.random().toString(36).slice(2, 8)}`,
+        score: Math.max(0, safeNumber(entry.score)),
+        time: Math.max(0, safeNumber(entry.time)),
+        kills: Math.max(0, safeNumber(entry.kills)),
+        bossKills: Math.max(0, safeNumber(entry.bossKills)),
+        rewardCores: Math.max(0, safeNumber(entry.rewardCores)),
+        theme: typeof entry.theme === "string" && entry.theme ? entry.theme : "未知",
+        playedAt: typeof entry.playedAt === "string" && entry.playedAt ? entry.playedAt : new Date().toISOString(),
+        name: typeof entry.name === "string" && entry.name ? entry.name : "Survivor"
+      }))
+      : []
+  };
+}
+
+function hasTalent(id) {
+  return state.meta?.unlockedTalents?.includes(id);
+}
+
+function getTalentDef(id) {
+  return metaTalentDefs.find((talent) => talent.id === id) || null;
+}
+
+function getCloudApiBase() {
+  const queryParams = new URLSearchParams(window.location.search);
+  const queryValue = queryParams.get("apiBase");
+  const localValue = loadStringPreference(storageKeys.cloudApiBase, "");
+  const defaultValue = typeof defaultCloudConfig.apiBase === "string" ? defaultCloudConfig.apiBase : "";
+  return (queryValue || localValue || defaultValue).trim().replace(/\/+$/, "");
+}
+
+function updateCloudStatus(text, online = false) {
+  state.cloud.status = text;
+  state.cloud.online = online;
+  if (cloudStatusText) {
+    cloudStatusText.textContent = text;
+  }
+}
+
+function showToast(message) {
+  if (!toast) {
+    return;
+  }
+
+  toast.textContent = message;
+  toast.classList.add("is-visible");
+  window.clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => {
+    toast.classList.remove("is-visible");
+  }, 1800);
 }
 
 function saveBooleanPreference(key, value) {
@@ -295,6 +590,21 @@ function clamp(value, min, max) {
 
 function lerp(start, end, alpha) {
   return start + (end - start) * alpha;
+}
+
+function roundedRectPath(targetCtx, x, y, width, height, radius) {
+  const safeRadius = Math.min(radius, width / 2, height / 2);
+  targetCtx.beginPath();
+  targetCtx.moveTo(x + safeRadius, y);
+  targetCtx.lineTo(x + width - safeRadius, y);
+  targetCtx.quadraticCurveTo(x + width, y, x + width, y + safeRadius);
+  targetCtx.lineTo(x + width, y + height - safeRadius);
+  targetCtx.quadraticCurveTo(x + width, y + height, x + width - safeRadius, y + height);
+  targetCtx.lineTo(x + safeRadius, y + height);
+  targetCtx.quadraticCurveTo(x, y + height, x, y + height - safeRadius);
+  targetCtx.lineTo(x, y + safeRadius);
+  targetCtx.quadraticCurveTo(x, y, x + safeRadius, y);
+  targetCtx.closePath();
 }
 
 function random(min, max) {
@@ -728,7 +1038,7 @@ function updateBackgroundMusic() {
 }
 
 function createPlayer() {
-  return {
+  const player = {
     x: 0,
     y: 0,
     radius: 18,
@@ -753,6 +1063,7 @@ function createPlayer() {
     critMultiplier: 1.9,
     pickupRadius: 28,
     magnetRadius: 150,
+    xpGain: 1,
     level: 1,
     xp: 0,
     xpToNext: 24,
@@ -781,6 +1092,25 @@ function createPlayer() {
     dashBurstLevel: 0,
     dashChargeLevel: 0
   };
+
+  applyMetaTalents(player);
+  player.hp = player.maxHp;
+  return player;
+}
+
+function applyMetaTalents(player) {
+  state.dash.baseCooldown = 3.8;
+
+  if (!state.meta) {
+    return;
+  }
+
+  for (const talentId of state.meta.unlockedTalents) {
+    const talent = getTalentDef(talentId);
+    if (talent && typeof talent.apply === "function") {
+      talent.apply(player);
+    }
+  }
 }
 
 function buildSkillEntries() {
@@ -1188,6 +1518,12 @@ function spawnBoss() {
     wallTimer: 6.4,
     homingTimer: 3.2,
     zoneTimer: 3.8,
+    comboShotsRemaining: 0,
+    comboShotTimer: 0,
+    stormBurstsRemaining: 0,
+    stormBurstTimer: 0,
+    prisonBurstsRemaining: 0,
+    prisonBurstTimer: 0,
     seed: random(0, 1000)
   };
 
@@ -1507,6 +1843,26 @@ function spawnBoneWall(boss) {
   }
 }
 
+function spawnBonePrison(boss) {
+  const player = state.player;
+  const wallDistance = 128;
+
+  for (let index = 0; index < 6; index += 1) {
+    const angle = (TAU / 6) * index + state.time * 0.22;
+    addZone({
+      kind: "boneWall",
+      x: player.x + Math.cos(angle) * wallDistance,
+      y: player.y + Math.sin(angle) * wallDistance,
+      radius: 34,
+      life: 3.6,
+      maxLife: 3.6,
+      tick: 0.18,
+      damage: 16 + boss.phase * 5,
+      color: "rgba(235,242,255,0.95)"
+    });
+  }
+}
+
 function triggerChainLightning() {
   const player = state.player;
   if (player.chainLevel <= 0) {
@@ -1671,7 +2027,7 @@ function triggerDash() {
 
 function gainXp(amount) {
   const player = state.player;
-  player.xp += amount;
+  player.xp += amount * (player.xpGain || 1);
 
   while (player.xp >= player.xpToNext) {
     player.xp -= player.xpToNext;
@@ -1998,6 +2354,507 @@ function closeLevelUp() {
   }
 }
 
+function saveMetaProgress() {
+  saveJsonPreference(storageKeys.metaProgress, state.meta);
+}
+
+function saveProfileProgress() {
+  saveJsonPreference(storageKeys.profile, state.profile);
+  saveStringPreference(storageKeys.cloudApiBase, state.cloud.apiBase);
+}
+
+function setCloudApiBase(value) {
+  state.cloud.apiBase = value.trim().replace(/\/+$/, "");
+  saveStringPreference(storageKeys.cloudApiBase, state.cloud.apiBase);
+  updateCloudStatus(
+    state.cloud.apiBase
+      ? "Cloud API 已配置，可同步排行榜与远程存档。"
+      : "当前使用本地存档；配置 Cloud API 后可启用排行榜与远程存档。",
+    Boolean(state.cloud.apiBase)
+  );
+}
+
+function applyProfileInputs() {
+  if (profileNameInput) {
+    profileNameInput.value = state.profile?.name || "";
+  }
+  if (cloudApiInput) {
+    cloudApiInput.value = state.cloud.apiBase;
+  }
+}
+
+function persistProfileFromInputs() {
+  if (!state.profile) {
+    return;
+  }
+
+  const nextName = (profileNameInput?.value || state.profile.name).trim().slice(0, 16);
+  state.profile.name = nextName || state.profile.name;
+  setCloudApiBase(cloudApiInput?.value || "");
+  saveProfileProgress();
+  renderMetaOverlay();
+  applyProfileInputs();
+}
+
+function formatDateLabel(value) {
+  if (!value) {
+    return "刚刚";
+  }
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return value;
+  }
+  return `${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")} ${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+}
+
+function mergeMetaProgress(localMeta, remoteMeta) {
+  const local = normalizeMetaProgress(localMeta);
+  const remote = normalizeMetaProgress(remoteMeta);
+  const mergedRuns = [...local.runHistory, ...remote.runHistory];
+  const seen = new Set();
+  const runHistory = mergedRuns
+    .sort((left, right) => right.score - left.score || right.time - left.time || String(right.playedAt).localeCompare(String(left.playedAt)))
+    .filter((entry) => {
+      if (seen.has(entry.id)) {
+        return false;
+      }
+      seen.add(entry.id);
+      return true;
+    })
+    .slice(0, 20);
+
+  return {
+    version: 1,
+    cores: Math.max(local.cores, remote.cores),
+    lifetimeKills: Math.max(local.lifetimeKills, remote.lifetimeKills),
+    lifetimeBossKills: Math.max(local.lifetimeBossKills, remote.lifetimeBossKills),
+    lifetimeRuns: Math.max(local.lifetimeRuns, remote.lifetimeRuns, runHistory.length),
+    bestScore: Math.max(local.bestScore, remote.bestScore),
+    bestTime: Math.max(local.bestTime, remote.bestTime),
+    unlockedTalents: [...new Set([...local.unlockedTalents, ...remote.unlockedTalents])],
+    runHistory
+  };
+}
+
+async function requestCloudJson(path, options = {}) {
+  if (!state.cloud.apiBase) {
+    throw new Error("cloud_api_missing");
+  }
+
+  const response = await fetch(`${state.cloud.apiBase}${path}`, {
+    method: options.method || "GET",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: options.body ? JSON.stringify(options.body) : undefined
+  });
+
+  const contentType = response.headers.get("content-type") || "";
+  const payload = contentType.includes("application/json")
+    ? await response.json()
+    : await response.text();
+
+  if (!response.ok) {
+    throw new Error(typeof payload === "string" ? payload : payload?.message || `HTTP ${response.status}`);
+  }
+
+  return payload;
+}
+
+function buildLocalLeaderboard() {
+  return [...(state.meta?.runHistory || [])]
+    .sort((left, right) => right.score - left.score || right.time - left.time || String(right.playedAt).localeCompare(String(left.playedAt)))
+    .slice(0, 12)
+    .map((entry, index) => ({
+      rank: index + 1,
+      name: entry.name,
+      score: entry.score,
+      time: entry.time,
+      kills: entry.kills,
+      bossKills: entry.bossKills,
+      rewardCores: entry.rewardCores,
+      theme: entry.theme,
+      playedAt: entry.playedAt
+    }));
+}
+
+function renderLeaderboard(items, mode = "local") {
+  if (!leaderboardList) {
+    return;
+  }
+
+  leaderboardSummaryText.textContent = mode === "remote"
+    ? "当前展示 CloudBase 云排行榜。"
+    : "当前展示本机历史战绩；配置 Cloud API 后可切换为云排行榜。";
+
+  if (!items.length) {
+    leaderboardList.innerHTML = "<div class=\"leaderboard-row\"><strong>暂无记录</strong><span>先打一局，再回来看看。</span></div>";
+    return;
+  }
+
+  leaderboardList.innerHTML = items.map((entry) => `
+    <div class="leaderboard-row">
+      <div>
+        <strong>#${entry.rank} · ${entry.name}</strong>
+        <small>${entry.theme} · ${formatDateLabel(entry.playedAt)}</small>
+      </div>
+      <div>
+        <strong>${Math.round(entry.score)}</strong>
+        <span>${Math.round(entry.time)}s / Boss ${entry.bossKills}</span>
+      </div>
+    </div>
+  `).join("");
+}
+
+async function refreshLeaderboard() {
+  if (!state.cloud.apiBase) {
+    const localItems = buildLocalLeaderboard();
+    state.cloud.leaderboard = localItems;
+    state.cloud.leaderboardMode = "local";
+    renderLeaderboard(localItems, "local");
+    return;
+  }
+
+  try {
+    const payload = await requestCloudJson("/leaderboard?limit=12");
+    const items = Array.isArray(payload.items) ? payload.items : [];
+    state.cloud.leaderboard = items;
+    state.cloud.leaderboardMode = "remote";
+    renderLeaderboard(items, "remote");
+    updateCloudStatus("Cloud API 在线，排行榜已刷新。", true);
+  } catch (error) {
+    const localItems = buildLocalLeaderboard();
+    state.cloud.leaderboard = localItems;
+    state.cloud.leaderboardMode = "local";
+    renderLeaderboard(localItems, "local");
+    updateCloudStatus("云排行榜刷新失败，已回退到本地记录。", false);
+    showToast("云排行榜刷新失败");
+  }
+}
+
+async function syncRemoteSave(reason = "manual") {
+  if (!state.cloud.apiBase) {
+    updateCloudStatus("当前使用本地存档；配置 Cloud API 后可启用远程存档。", false);
+    return false;
+  }
+
+  if (state.cloud.syncing) {
+    return false;
+  }
+
+  state.cloud.syncing = true;
+  updateCloudStatus("云存档同步中...", true);
+
+  try {
+    const remotePayload = await requestCloudJson(`/save?profileId=${encodeURIComponent(state.profile.id)}`);
+    if (remotePayload.profile?.meta) {
+      state.meta = mergeMetaProgress(state.meta, remotePayload.profile.meta);
+    }
+
+    const savedPayload = await requestCloudJson("/save", {
+      method: "POST",
+      body: {
+        profileId: state.profile.id,
+        name: state.profile.name,
+        meta: state.meta
+      }
+    });
+
+    if (savedPayload.profile?.meta) {
+      state.meta = mergeMetaProgress(state.meta, savedPayload.profile.meta);
+      saveMetaProgress();
+    }
+
+    renderMetaOverlay();
+    updateCloudStatus(reason === "run" ? "战绩已上传，云存档已同步。" : "云存档同步成功，可跨端继续。", true);
+    return true;
+  } catch (error) {
+    updateCloudStatus("云存档同步失败，当前仍使用本地存档。", false);
+    showToast("云存档同步失败");
+    return false;
+  } finally {
+    state.cloud.syncing = false;
+  }
+}
+
+async function submitLeaderboardEntry(entry) {
+  if (!state.cloud.apiBase || !entry) {
+    return false;
+  }
+
+  try {
+    await requestCloudJson("/leaderboard", {
+      method: "POST",
+      body: {
+        profileId: state.profile.id,
+        name: state.profile.name,
+        score: entry.score,
+        time: entry.time,
+        kills: entry.kills,
+        bossKills: entry.bossKills,
+        rewardCores: entry.rewardCores,
+        theme: entry.theme,
+        playedAt: entry.playedAt
+      }
+    });
+    return true;
+  } catch {
+    showToast("云排行榜上传失败");
+    return false;
+  }
+}
+
+function canUnlockTalent(talent) {
+  if (!talent || hasTalent(talent.id)) {
+    return false;
+  }
+
+  if ((state.meta?.cores || 0) < talent.cost) {
+    return false;
+  }
+
+  return (talent.requires || []).every((requirement) => hasTalent(requirement));
+}
+
+function renderMetaOverlay() {
+  if (!state.meta) {
+    return;
+  }
+
+  metaWalletText.textContent = `数据核心 ${state.meta.cores} · 永久节点 ${state.meta.unlockedTalents.length}/${metaTalentDefs.length}`;
+  metaSummaryText.textContent = `累计击杀 ${state.meta.lifetimeKills} · 累计 Boss ${state.meta.lifetimeBossKills} · 历史最高 ${Math.round(state.meta.bestScore)} 分`;
+
+  talentGrid.innerHTML = metaTalentDefs.map((talent) => {
+    const owned = hasTalent(talent.id);
+    const unlockable = canUnlockTalent(talent);
+    const requires = (talent.requires || []).map((item) => getTalentDef(item)?.name || item).join(" · ");
+
+    return `
+      <div class="talent-node ${owned ? "talent-node--owned" : "talent-node--locked"}">
+        <div class="talent-node__head">
+          <strong>${talent.name}</strong>
+          <span class="talent-node__meta">${talent.tag} · ${talent.cost} 核心</span>
+        </div>
+        <p>${talent.description}</p>
+        <div class="talent-node__requires">${requires ? `前置：${requires}` : "前置：无"}</div>
+        <button class="talent-node__button ${owned ? "button-secondary" : ""}" data-talent-id="${talent.id}" type="button" ${owned || !unlockable ? "disabled" : ""}>
+          ${owned ? "已永久解锁" : unlockable ? "解锁节点" : "条件不足"}
+        </button>
+      </div>
+    `;
+  }).join("");
+
+  for (const button of talentGrid.querySelectorAll("[data-talent-id]")) {
+    button.addEventListener("click", () => unlockTalent(button.dataset.talentId));
+  }
+}
+
+function unlockTalent(talentId) {
+  const talent = getTalentDef(talentId);
+  if (!talent || !canUnlockTalent(talent)) {
+    return;
+  }
+
+  state.meta.cores -= talent.cost;
+  state.meta.unlockedTalents.push(talent.id);
+  saveMetaProgress();
+  renderMetaOverlay();
+  showToast(`永久解锁：${talent.name}`);
+  void syncRemoteSave("talent");
+}
+
+function closeUtilityOverlays() {
+  setOverlay(metaOverlay, false);
+  setOverlay(leaderboardOverlay, false);
+  setOverlay(shareOverlay, false);
+}
+
+function openMetaOverlay() {
+  if (state.running && !state.paused && !state.over) {
+    setPaused(true);
+  }
+
+  renderMetaOverlay();
+  setOverlay(metaOverlay, true);
+  setOverlay(leaderboardOverlay, false);
+  setOverlay(shareOverlay, false);
+}
+
+function openLeaderboardOverlay() {
+  if (state.running && !state.paused && !state.over) {
+    setPaused(true);
+  }
+
+  setOverlay(metaOverlay, false);
+  setOverlay(leaderboardOverlay, true);
+  setOverlay(shareOverlay, false);
+  void refreshLeaderboard();
+}
+
+function postMiniProgramMessage(type, payload = {}) {
+  try {
+    window.wx?.miniProgram?.postMessage({
+      data: {
+        type,
+        ...payload
+      }
+    });
+  } catch {
+    return;
+  }
+}
+
+function buildSharePosterDataUrl(entry) {
+  const poster = document.createElement("canvas");
+  poster.width = 1080;
+  poster.height = 1920;
+  const posterCtx = poster.getContext("2d");
+  const gradient = posterCtx.createLinearGradient(0, 0, 1080, 1920);
+  gradient.addColorStop(0, "#08111a");
+  gradient.addColorStop(0.55, "#13263b");
+  gradient.addColorStop(1, "#1a0f30");
+  posterCtx.fillStyle = gradient;
+  posterCtx.fillRect(0, 0, poster.width, poster.height);
+
+  posterCtx.fillStyle = "rgba(87,227,255,0.14)";
+  posterCtx.beginPath();
+  posterCtx.arc(820, 300, 220, 0, TAU);
+  posterCtx.fill();
+  posterCtx.fillStyle = "rgba(255,103,216,0.12)";
+  posterCtx.beginPath();
+  posterCtx.arc(240, 360, 190, 0, TAU);
+  posterCtx.fill();
+
+  posterCtx.fillStyle = "rgba(9,18,30,0.92)";
+  posterCtx.strokeStyle = "rgba(87,227,255,0.3)";
+  posterCtx.lineWidth = 4;
+  roundedRectPath(posterCtx, 90, 170, 900, 1460, 44);
+  posterCtx.fill();
+  posterCtx.stroke();
+
+  const playerArt = getSprite("player", 0);
+  if (playerArt) {
+    posterCtx.drawImage(playerArt, 710, 1180, 220, 220);
+  }
+
+  posterCtx.fillStyle = "#dff8ff";
+  posterCtx.font = "700 52px Inter, PingFang SC, sans-serif";
+  posterCtx.fillText("霓虹僵尸幸存者", 140, 280);
+  posterCtx.fillStyle = "#57e3ff";
+  posterCtx.font = "700 96px Inter, PingFang SC, sans-serif";
+  posterCtx.fillText(`${Math.round(entry.score)}`, 140, 388);
+  posterCtx.fillStyle = "#9bc8e8";
+  posterCtx.font = "34px Inter, PingFang SC, sans-serif";
+  posterCtx.fillText(`${entry.name} · ${entry.theme}`, 140, 440);
+
+  const statBlocks = [
+    { label: "生存时长", value: `${Math.round(entry.time)} 秒`, color: "#f4f8ff" },
+    { label: "Boss 击破", value: `${entry.bossKills}`, color: "#ff9eb2" },
+    { label: "击杀数", value: `${entry.kills}`, color: "#c7ffb6" },
+    { label: "数据核心", value: `+${entry.rewardCores}`, color: "#ffe57a" }
+  ];
+
+  let y = 610;
+  for (const block of statBlocks) {
+    posterCtx.fillStyle = "#ffffff";
+    posterCtx.font = "36px Inter, PingFang SC, sans-serif";
+    posterCtx.fillText(block.label, 140, y);
+    posterCtx.fillStyle = block.color;
+    posterCtx.font = "700 62px Inter, PingFang SC, sans-serif";
+    posterCtx.fillText(block.value, 140, y + 70);
+    y += 180;
+  }
+
+  posterCtx.fillStyle = "#57e3ff";
+  posterCtx.fillRect(140, 1385, 780, 2);
+  posterCtx.fillStyle = "#dff8ff";
+  posterCtx.font = "38px Inter, PingFang SC, sans-serif";
+  posterCtx.fillText("左摇杆走位 · 右手冲刺 · 自动攻击割草", 140, 1490);
+  posterCtx.fillStyle = "#9bc8e8";
+  posterCtx.font = "32px Inter, PingFang SC, sans-serif";
+  posterCtx.fillText("局外成长 / 排行榜 / 云存档 / 分享海报 已上线", 140, 1580);
+  posterCtx.fillStyle = "#ffffff";
+  posterCtx.font = "28px Inter, PingFang SC, sans-serif";
+  posterCtx.fillText("GitHub: weis1r/zombie-survivor-mobile", 140, 1680);
+
+  return poster.toDataURL("image/png");
+}
+
+function buildRemoteShareCardUrl(entry) {
+  if (!state.cloud.apiBase) {
+    return "";
+  }
+
+  const params = new URLSearchParams({
+    profileId: state.profile.id,
+    name: entry.name,
+    score: entry.score,
+    time: Math.round(entry.time),
+    bossKills: entry.bossKills,
+    kills: entry.kills,
+    theme: entry.theme
+  });
+
+  return `${state.cloud.apiBase}/share-card?${params.toString()}`;
+}
+
+function openShareOverlay() {
+  const entry = state.lastRun;
+  if (!entry) {
+    showToast("先完成一局，再生成分享图");
+    return;
+  }
+
+  state.share.dataUrl = buildSharePosterDataUrl(entry);
+  state.share.remoteUrl = buildRemoteShareCardUrl(entry);
+  state.share.caption = `${entry.name} 在 ${entry.theme} 打出 ${Math.round(entry.score)} 分，击败 ${entry.bossKills} 个 Boss`;
+
+  sharePreviewImage.src = state.share.dataUrl;
+  shareDownloadLink.href = state.share.dataUrl;
+  shareDownloadLink.download = `zombie-survivor-${Math.round(entry.score)}.png`;
+  shareCaptionText.textContent = state.share.remoteUrl
+    ? "已生成本地海报；云端 SVG 分享图也已准备好，可用于远端分享。"
+    : "已生成本地海报，长按或保存后就能发给朋友。";
+  setOverlay(shareOverlay, true);
+  postMiniProgramMessage("run-summary", entry);
+}
+
+function calculateRunRewardCores() {
+  return Math.max(1, Math.floor(state.score / 220) + state.bossKills * 4 + Math.floor(state.time / 45));
+}
+
+function recordRunProgress() {
+  const rewardCores = calculateRunRewardCores();
+  const entry = {
+    id: `run-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
+    name: state.profile?.name || "Survivor",
+    score: Math.round(state.score),
+    time: Math.round(state.time),
+    kills: state.kills,
+    bossKills: state.bossKills,
+    rewardCores,
+    theme: state.mapTheme.name,
+    playedAt: new Date().toISOString()
+  };
+
+  state.meta.cores += rewardCores;
+  state.meta.lifetimeKills += state.kills;
+  state.meta.lifetimeBossKills += state.bossKills;
+  state.meta.lifetimeRuns += 1;
+  state.meta.bestScore = Math.max(state.meta.bestScore, entry.score);
+  state.meta.bestTime = Math.max(state.meta.bestTime, entry.time);
+  state.meta.runHistory = [entry, ...state.meta.runHistory]
+    .sort((left, right) => right.score - left.score || right.time - left.time || String(right.playedAt).localeCompare(String(left.playedAt)))
+    .slice(0, 20);
+  state.lastRun = entry;
+  saveMetaProgress();
+
+  void submitLeaderboardEntry(entry);
+  void syncRemoteSave("run");
+  return entry;
+}
+
 function hitPlayer(source) {
   const player = state.player;
   if (!player || player.invulnerable > 0 || state.over) {
@@ -2068,6 +2925,9 @@ function resetGame() {
   state.ui.dashSignature = "";
   state.ui.lastHudUpdateAt = -Infinity;
   state.ui.mobileUiMode = "portrait-gameplay";
+  state.share.dataUrl = "";
+  state.share.remoteUrl = "";
+  state.share.caption = "";
   enemyId = 0;
 
   applyThemeChrome();
@@ -2076,6 +2936,7 @@ function resetGame() {
   setOverlay(levelOverlay, false);
   setOverlay(pauseOverlay, false);
   setOverlay(gameOverOverlay, false);
+  closeUtilityOverlays();
   updateHud(true);
 }
 
@@ -2087,19 +2948,26 @@ function startGame() {
 }
 
 function endGame() {
+  if (state.over) {
+    return;
+  }
+
   state.over = true;
   state.running = false;
   state.paused = true;
   state.autoPaused = false;
   state.ui.mobileUiMode = "overlay";
   clearPointer();
+  const runEntry = recordRunProgress();
   setGameplayUiVisible(false);
-  summaryText.textContent = `坚持了 ${formatTime(state.time)}，击杀了 ${state.kills} 只僵尸，击败了 ${state.bossKills} 个 Boss，地图主题是 ${state.mapTheme.name}。`;
+  summaryText.textContent = `坚持了 ${formatTime(state.time)}，击杀 ${state.kills}，击败 ${state.bossKills} 个 Boss，地图 ${state.mapTheme.name}，并带回 ${runEntry.rewardCores} 枚数据核心。`;
   setOverlay(gameOverOverlay, true);
   setOverlay(levelOverlay, false);
   setOverlay(pauseOverlay, false);
+  renderMetaOverlay();
   updateHud(true);
   playSound("gameover");
+  postMiniProgramMessage("run-summary", runEntry);
 }
 
 function setPaused(paused, options = {}) {
@@ -2122,6 +2990,7 @@ function resumeGame() {
     return;
   }
 
+  closeUtilityOverlays();
   setPaused(false);
 }
 
@@ -2394,6 +3263,7 @@ function updateBossLogic(enemy, dt) {
   if (!enemy.phaseShifted && enemy.hp <= enemy.maxHp * 0.55) {
     enemy.phase = 2;
     enemy.phaseShifted = true;
+    enemy.spriteKey = state.bossArchetype?.phase2SpriteKey || enemy.spriteKey;
     enemy.speed *= 1.14;
     enemy.volleyTimer = 1;
     enemy.summonTimer = 2.4;
@@ -2404,6 +3274,12 @@ function updateBossLogic(enemy, dt) {
     enemy.homingTimer = 1.6;
     enemy.wallTimer = 2.2;
     enemy.zoneTimer = 1.8;
+    enemy.comboShotsRemaining = enemy.bossType === "charger" ? 2 : 0;
+    enemy.comboShotTimer = 0.22;
+    enemy.stormBurstsRemaining = enemy.bossType === "plague" ? 3 : 0;
+    enemy.stormBurstTimer = 0.3;
+    enemy.prisonBurstsRemaining = enemy.bossType === "bone" ? 3 : 0;
+    enemy.prisonBurstTimer = 0.25;
     enemy.armor = enemy.bossType === "bone" ? 0.34 : enemy.armor;
     addRing(enemy.x, enemy.y, { radius: 28, maxRadius: 220, life: 0.72, color: "rgba(255,96,125,0.95)", width: 7 });
     burst(enemy.x, enemy.y, "rgba(255,96,125,0.85)", 24, 1.2);
@@ -2421,8 +3297,27 @@ function updateBossLogic(enemy, dt) {
   enemy.wallTimer -= dt;
   enemy.homingTimer -= dt;
   enemy.zoneTimer -= dt;
+  enemy.comboShotTimer -= dt;
+  enemy.stormBurstTimer -= dt;
+  enemy.prisonBurstTimer -= dt;
 
   if (enemy.bossType === "charger") {
+    if (enemy.comboShotsRemaining > 0 && enemy.comboShotTimer <= 0) {
+      fireBossVolley(enemy, {
+        count: 3 + enemy.phase,
+        spread: 0.18,
+        speed: 320 + enemy.phase * 20,
+        radius: 7,
+        damage: 15 + enemy.phase * 5,
+        color: "rgba(255,120,146,0.94)"
+      });
+      if (enemy.phase >= 2) {
+        fireBossRadialBurst(enemy, 8, 260, "rgba(255,96,125,0.75)");
+      }
+      enemy.comboShotsRemaining -= 1;
+      enemy.comboShotTimer = 0.34;
+    }
+
     if (enemy.summonTimer <= 0) {
       const summonCount = enemy.phase >= 2 ? 4 : 3;
       for (let index = 0; index < summonCount; index += 1) {
@@ -2453,12 +3348,34 @@ function updateBossLogic(enemy, dt) {
       enemy.dashAngle = Math.atan2(player.y - enemy.y, player.x - enemy.x);
       enemy.dashDuration = enemy.phase >= 2 ? 0.72 : 0.46;
       enemy.dashTimer = enemy.phase >= 2 ? 3.2 : 4.6;
+      enemy.comboShotsRemaining = enemy.phase >= 2 ? 2 : 0;
+      enemy.comboShotTimer = 0.18;
       addRing(enemy.x, enemy.y, { radius: 24, maxRadius: 98, life: 0.25, color: "rgba(255,96,125,0.9)", width: 5 });
     }
     return;
   }
 
   if (enemy.bossType === "plague") {
+    if (enemy.stormBurstsRemaining > 0 && enemy.stormBurstTimer <= 0) {
+      fireHomingProjectiles(
+        enemy,
+        3 + enemy.phase,
+        210 + enemy.phase * 22,
+        13 + enemy.phase * 4,
+        "rgba(99,227,180,0.95)",
+        3.6
+      );
+      spawnPoisonPool(
+        player.x + random(-70, 70),
+        player.y + random(-70, 70),
+        62 + enemy.phase * 8,
+        4.8,
+        10 + enemy.phase * 4
+      );
+      enemy.stormBurstsRemaining -= 1;
+      enemy.stormBurstTimer = 0.42;
+    }
+
     if (enemy.zoneTimer <= 0) {
       const count = enemy.phase >= 2 ? 3 : 2;
       for (let index = 0; index < count; index += 1) {
@@ -2508,12 +3425,27 @@ function updateBossLogic(enemy, dt) {
           damage: 26
         });
       }
+      enemy.stormBurstsRemaining = 3;
+      enemy.stormBurstTimer = 0.18;
       enemy.radialTimer = 6.2;
     }
     return;
   }
 
   enemy.armor = enemy.phase >= 2 ? 0.34 : 0.2;
+
+  if (enemy.prisonBurstsRemaining > 0 && enemy.prisonBurstTimer <= 0) {
+    fireBossVolley(enemy, {
+      count: 5 + enemy.phase,
+      spread: 0.22,
+      speed: 300,
+      radius: 7,
+      damage: 16 + enemy.phase * 5,
+      color: "rgba(219,229,255,0.98)"
+    });
+    enemy.prisonBurstsRemaining -= 1;
+    enemy.prisonBurstTimer = 0.36;
+  }
 
   if (enemy.wallTimer <= 0) {
     spawnBoneWall(enemy);
@@ -2551,6 +3483,9 @@ function updateBossLogic(enemy, dt) {
 
   if (enemy.dashTimer <= 0 && enemy.phase >= 2) {
     fireBossRadialBurst(enemy, 8, 250, "rgba(210,224,255,0.96)");
+    spawnBonePrison(enemy);
+    enemy.prisonBurstsRemaining = 3;
+    enemy.prisonBurstTimer = 0.18;
     enemy.dashTimer = 5.6;
   }
 }
@@ -3541,6 +4476,31 @@ startButton.addEventListener("click", startGame);
 restartButton.addEventListener("click", startGame);
 resumeButton.addEventListener("click", resumeGame);
 pauseButton.addEventListener("click", togglePause);
+metaButton.addEventListener("click", openMetaOverlay);
+leaderboardButton.addEventListener("click", openLeaderboardOverlay);
+closeMetaButton.addEventListener("click", () => setOverlay(metaOverlay, false));
+closeLeaderboardButton.addEventListener("click", () => setOverlay(leaderboardOverlay, false));
+refreshLeaderboardButton.addEventListener("click", () => {
+  void refreshLeaderboard();
+});
+pauseMetaButton.addEventListener("click", openMetaOverlay);
+shareButton.addEventListener("click", openShareOverlay);
+gameOverLeaderboardButton.addEventListener("click", openLeaderboardOverlay);
+shareCloseButton.addEventListener("click", () => setOverlay(shareOverlay, false));
+saveProfileButton.addEventListener("click", () => {
+  persistProfileFromInputs();
+  showToast("资料已保存");
+});
+syncButton.addEventListener("click", async () => {
+  persistProfileFromInputs();
+  const success = await syncRemoteSave("manual");
+  showToast(success ? "云存档已同步" : "请检查 Cloud API");
+});
+metaSyncButton.addEventListener("click", async () => {
+  persistProfileFromInputs();
+  const success = await syncRemoteSave("manual");
+  showToast(success ? "云存档已同步" : "请检查 Cloud API");
+});
 audioButton.addEventListener("click", () => {
   state.audio.enabled = !state.audio.enabled;
   if (state.audio.enabled) {
@@ -3555,11 +4515,24 @@ audioButton.addEventListener("click", () => {
 });
 
 state.audio.enabled = loadBooleanPreference(storageKeys.audioEnabled, true);
+state.meta = normalizeMetaProgress(loadJsonPreference(storageKeys.metaProgress, createDefaultMetaProgress()));
+state.profile = normalizeProfile(loadJsonPreference(storageKeys.profile, createDefaultProfile()));
+state.cloud.apiBase = getCloudApiBase();
+saveProfileProgress();
 resize();
 loadAssets();
 applyThemeChrome();
 setGameplayUiVisible(false);
 updateJoystickVisual();
 updateAudioButton();
+applyProfileInputs();
+updateCloudStatus(
+  state.cloud.apiBase
+    ? "Cloud API 已配置，可同步排行榜与远程存档。"
+    : "当前使用本地存档；配置 Cloud API 后可启用排行榜与远程存档。",
+  Boolean(state.cloud.apiBase)
+);
+renderMetaOverlay();
+renderLeaderboard(buildLocalLeaderboard(), "local");
 updateHud(true);
 requestAnimationFrame(loop);

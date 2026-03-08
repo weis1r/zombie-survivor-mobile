@@ -10,6 +10,7 @@
 - 保留 `Vercel` 作为国际 / 备用入口
 - 新增 **腾讯云 CloudBase 静态托管** 作为中国镜像入口
 - 源码主仓库统一放在 `GitHub`
+- 如需排行榜 / 云存档 / 分享图，再补一组 CloudBase HTTP 云函数
 
 ## 最终分享策略
 
@@ -67,6 +68,19 @@ cloudbase-dist
 - 国际入口由 Vercel 自动更新
 - 国内入口需要重新执行一次 `npm run prepare:cloudbase` 再上传
 
+如果你已经配置好 CloudBase CLI，也可以直接一键部署：
+
+```bash
+CLOUDBASE_ENV_ID=<你的环境ID> npm run deploy:cloudbase
+```
+
+这个脚本会：
+
+- 自动生成 `cloudbase-dist/`
+- 发布静态托管
+- 部署 `cloud/functions/zombie-service`
+- 供前端填写 `Cloud API` 地址后启用远程存档 / 排行榜 / 分享图
+
 ## CloudBase 控制台上传步骤
 
 1. 进入 **CloudBase 控制台**
@@ -111,11 +125,7 @@ cloudbase-dist
 
 ### 2）为什么这版不直接做 CloudBase CLI 一键部署？
 
-这一轮优先目标是 **让国内朋友尽快能玩到**。
-
-你当前还没有腾讯云账号，先走控制台上传最稳，也最容易排查问题。
-
-等 CloudBase 镜像跑通后，再考虑补自动化脚本也不迟。
+现在已经补上了 CLI 自动部署脚本，控制台上传和 CLI 两种都能走。
 
 ### 3）以后可以买域名再统一吗？
 

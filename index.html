@@ -86,6 +86,23 @@
       </ul>
       <div class="panel__actions">
         <button id="startButton" type="button">开始游戏</button>
+        <button class="button-secondary" id="metaButton" type="button">局外成长</button>
+        <button class="button-secondary" id="leaderboardButton" type="button">排行榜</button>
+      </div>
+      <div class="profile-card">
+        <label class="form-field">
+          <span>昵称</span>
+          <input id="profileNameInput" type="text" maxlength="16" placeholder="给自己起个代号">
+        </label>
+        <label class="form-field">
+          <span>Cloud API</span>
+          <input id="cloudApiInput" type="text" placeholder="https://your-cloud-service/zombie-api">
+        </label>
+        <div class="panel__actions panel__actions--split">
+          <button class="button-secondary" id="saveProfileButton" type="button">保存资料</button>
+          <button class="button-secondary" id="syncButton" type="button">同步云存档</button>
+        </div>
+        <p class="cloud-status" id="cloudStatusText">当前使用本地存档；配置 Cloud API 后可启用排行榜与远程存档。</p>
       </div>
       <p class="panel__hint">桌面调试保留 `WASD / 方向键` 移动，`Space` 冲刺，`P` 暂停。</p>
     </div>
@@ -107,6 +124,7 @@
       <p>核心操作：左摇杆移动，右下冲刺规避弹幕，自动攻击最近敌人。</p>
       <div class="pause-skills" id="pauseSkillsPanel"></div>
       <div class="panel__actions">
+        <button class="button-secondary" id="pauseMetaButton" type="button">局外成长</button>
         <button id="resumeButton" type="button">继续游戏</button>
       </div>
     </div>
@@ -118,11 +136,56 @@
       <h2>你被尸潮吞没了</h2>
       <p id="summaryText">坚持了 0 秒，击杀了 0 只僵尸，击败了 0 个 Boss。</p>
       <div class="panel__actions">
+        <button class="button-secondary" id="shareButton" type="button">生成分享图</button>
+        <button class="button-secondary" id="gameOverLeaderboardButton" type="button">查看排行</button>
         <button id="restartButton" type="button">再来一局</button>
       </div>
     </div>
   </div>
 
+  <div class="overlay overlay--hidden" id="metaOverlay">
+    <div class="panel panel--sheet panel--meta">
+      <div class="panel__eyebrow">局外成长</div>
+      <h2>天赋树 / 永久解锁</h2>
+      <p id="metaSummaryText">消耗数据核心解锁永久成长，新的对局会直接继承。</p>
+      <div class="meta-wallet" id="metaWalletText">数据核心 0</div>
+      <div class="talent-grid" id="talentGrid"></div>
+      <div class="panel__actions">
+        <button class="button-secondary" id="metaSyncButton" type="button">同步云存档</button>
+        <button id="closeMetaButton" type="button">返回</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay overlay--hidden" id="leaderboardOverlay">
+    <div class="panel panel--sheet panel--leaderboard">
+      <div class="panel__eyebrow">排行榜</div>
+      <h2>幸存者排名</h2>
+      <p id="leaderboardSummaryText">未配置 Cloud API 时会展示本地历史战绩。</p>
+      <div class="leaderboard-list" id="leaderboardList"></div>
+      <div class="panel__actions">
+        <button class="button-secondary" id="refreshLeaderboardButton" type="button">刷新排行</button>
+        <button id="closeLeaderboardButton" type="button">返回</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay overlay--hidden" id="shareOverlay">
+    <div class="panel panel--sheet panel--share">
+      <div class="panel__eyebrow">分享海报</div>
+      <h2>把这局战绩发给朋友</h2>
+      <img class="share-preview" id="sharePreviewImage" alt="战绩分享图">
+      <p id="shareCaptionText">战绩海报生成中...</p>
+      <div class="panel__actions">
+        <a class="button-link" id="shareDownloadLink" download="zombie-survivor-share.png" href="#">保存图片</a>
+        <button class="button-secondary" id="shareCloseButton" type="button">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="cloud-config.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

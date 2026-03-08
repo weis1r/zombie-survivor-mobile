@@ -1,0 +1,13 @@
+{
+  "pages": [
+    "pages/index/index"
+  ],
+  "window": {
+    "navigationBarTitleText": "霓虹僵尸幸存者",
+    "navigationBarBackgroundColor": "#08111a",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#08111a"
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}
