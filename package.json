@@ -1,0 +1,15 @@
+{
+  "name": "zombie-survivor-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Mobile-friendly zombie survivor prototype with simple Node static server",
+  "scripts": {
+    "start": "node server.js",
+    "prepare:cloudbase": "node scripts/prepare-cloudbase.js",
+    "deploy:preview": "npx vercel",
+    "deploy:vercel": "npx vercel --prod"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

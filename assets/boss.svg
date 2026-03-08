@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+  <defs>
+    <radialGradient id="glow" cx=".5" cy=".45" r=".5">
+      <stop offset="0" stop-color="#e3b3ff" stop-opacity=".75"/>
+      <stop offset="1" stop-color="#b74cff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f8e6ff"/>
+      <stop offset=".45" stop-color="#ca7eff"/>
+      <stop offset="1" stop-color="#6420c5"/>
+    </linearGradient>
+    <linearGradient id="cloak" x1=".5" y1="0" x2=".5" y2="1">
+      <stop offset="0" stop-color="#47126d"/>
+      <stop offset="1" stop-color="#12051f"/>
+    </linearGradient>
+  </defs>
+  <circle cx="80" cy="72" r="64" fill="url(#glow)"/>
+  <path d="M25 124c9-26 28-42 55-42 28 0 47 16 55 42l-17 10H42z" fill="url(#cloak)"/>
+  <path d="M56 36l12 18-17 8zM104 36l-12 18 17 8z" fill="#f2d7ff"/>
+  <circle cx="80" cy="60" r="28" fill="url(#body)"/>
+  <circle cx="69" cy="58" r="5" fill="#1a0b28"/>
+  <circle cx="91" cy="58" r="5" fill="#1a0b28"/>
+  <path d="M66 76c9 5 18 5 28 0" stroke="#1a0b28" stroke-width="5" stroke-linecap="round" fill="none"/>
+  <path d="M48 88c8-11 19-16 32-16s25 5 32 16v18H48z" fill="#a63dff" opacity=".45"/>
+  <path d="M58 112l22 18 22-18" stroke="#ffebff" stroke-width="6" stroke-linecap="round" fill="none"/>
+</svg>

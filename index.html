@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#08111a">
+  <title>霓虹僵尸幸存者</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div class="game-ui game-ui--hidden" id="gameUi">
+    <div class="hud" id="hudRoot">
+      <div class="hud__bars">
+        <div class="bar bar--compact">
+          <div class="bar__label">
+            <span>HP</span>
+            <span id="hpText">120 / 120</span>
+          </div>
+          <div class="bar__track"><div class="bar__fill bar__fill--hp" id="hpFill"></div></div>
+        </div>
+
+        <div class="bar bar--compact">
+          <div class="bar__label">
+            <span>XP</span>
+            <span id="xpText">0 / 24</span>
+          </div>
+          <div class="bar__track"><div class="bar__fill bar__fill--xp" id="xpFill"></div></div>
+        </div>
+
+        <div class="boss boss--hidden" id="bossHud">
+          <div class="bar__label boss__label">
+            <span id="bossName">Boss</span>
+            <span id="bossText">0 / 0</span>
+          </div>
+          <div class="bar__track boss__track"><div class="bar__fill bar__fill--boss" id="bossFill"></div></div>
+        </div>
+      </div>
+
+      <div class="hud__meta">
+        <div class="hud__actions">
+          <button class="icon-button" id="pauseButton" type="button" aria-label="暂停">Ⅱ</button>
+          <button class="icon-button icon-button--audio" id="audioButton" type="button">声 开</button>
+        </div>
+
+        <div class="stats">
+          <div class="stat-pill"><span>Lv</span><strong id="levelText">1</strong></div>
+          <div class="stat-pill"><span>Time</span><strong id="timeText">00:00</strong></div>
+          <div class="stat-pill"><span>Kills</span><strong id="killsText">0</strong></div>
+          <div class="stat-pill"><span>Power</span><strong id="powerText">1x · 18</strong></div>
+          <div class="stat-pill stat-pill--shield is-hidden" id="shieldPill"><span>Shield</span><strong id="shieldText">0 / 0</strong></div>
+        </div>
+
+        <div class="skills skills--mini" id="skillsPanel"></div>
+      </div>
+    </div>
+
+    <div class="control-layer">
+      <div class="joystick" id="joystickArea" aria-label="移动摇杆">
+        <div class="joystick__ring"></div>
+        <div class="joystick__inner"></div>
+        <div class="joystick__knob" id="joystickKnob"></div>
+        <div class="joystick__label">移动</div>
+      </div>
+
+      <div class="control-buttons">
+        <button class="dash-button" id="dashButton" type="button">
+          <span class="dash-button__title">冲刺</span>
+          <small class="dash-button__meta" id="dashCooldownText">READY</small>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="startOverlay">
+    <div class="panel panel--hero">
+      <div class="panel__eyebrow">Portrait Mobile Build</div>
+      <img class="hero-art" src="assets/player-frame-1.svg" alt="角色立绘">
+      <h1>霓虹僵尸幸存者</h1>
+      <p>竖屏手游优先：左手摇杆走位，右手冲刺规避 Boss 弹幕，保留自动攻击与爽快升级。</p>
+      <ul class="panel__list">
+        <li>3 个 Boss 模板：冲锋型、疫病型、骨王型。</li>
+        <li>3 套地图主题：霓虹街区、墓园废墟、地铁站台。</li>
+        <li>新增冲刺、主题分层 BGM、霓虹卡通序列帧。</li>
+      </ul>
+      <div class="panel__actions">
+        <button id="startButton" type="button">开始游戏</button>
+      </div>
+      <p class="panel__hint">桌面调试保留 `WASD / 方向键` 移动，`Space` 冲刺，`P` 暂停。</p>
+    </div>
+  </div>
+
+  <div class="overlay overlay--hidden" id="levelOverlay">
+    <div class="panel panel--sheet panel--level">
+      <div class="panel__eyebrow">升级选择</div>
+      <h2>选择 1 项强化</h2>
+      <p>轻触一张卡片，立刻回到战斗。</p>
+      <div class="upgrade-grid" id="upgradeGrid"></div>
+    </div>
+  </div>
+
+  <div class="overlay overlay--hidden" id="pauseOverlay">
+    <div class="panel panel--sheet">
+      <div class="panel__eyebrow">暂停中</div>
+      <h2>继续调整 Build</h2>
+      <p>核心操作：左摇杆移动，右下冲刺规避弹幕，自动攻击最近敌人。</p>
+      <div class="pause-skills" id="pauseSkillsPanel"></div>
+      <div class="panel__actions">
+        <button id="resumeButton" type="button">继续游戏</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay overlay--hidden" id="gameOverOverlay">
+    <div class="panel panel--sheet">
+      <div class="panel__eyebrow">挑战结束</div>
+      <h2>你被尸潮吞没了</h2>
+      <p id="summaryText">坚持了 0 秒，击杀了 0 只僵尸，击败了 0 个 Boss。</p>
+      <div class="panel__actions">
+        <button id="restartButton" type="button">再来一局</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
