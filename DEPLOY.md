@@ -72,6 +72,20 @@ npm run prepare:cloudbase
 
 然后上传生成的 `cloudbase-dist/` 目录。
 
+如果你已经打通了 CloudBase CLI，可以直接使用：
+
+```bash
+CLOUDBASE_ENV_ID=<你的环境ID> npm run deploy:cloudbase
+```
+
+它会一并部署：
+
+- 静态 H5
+- CloudBase HTTP 云函数 `zombie-service`
+- 排行榜 / 远程存档 / 分享图接口
+
+如果 CloudBase CLI 提示“当前套餐无法执行此操作”，说明你的环境还是体验版；这时静态站点照常更新，但 HTTP 接口不会真正开放。
+
 ## 预览发布
 
 如果你想先测试一个预览地址，再决定要不要正式发布：

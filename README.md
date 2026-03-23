@@ -25,10 +25,20 @@
   - 链雷、冰环、无人机、燃痕、飞刃、护盾、吸血
   - 新增冲刺相关技能：`跃迁震波`、`位移充能`
   - 主题化 WebAudio BGM、Boss 战强化层、击杀/升级/冲刺音效
+- **局外成长**
+  - 新增数据核心货币、局外成长面板、永久解锁天赋树
+  - 永久节点会直接改变新开局的初始属性 / 护盾 / 冲刺 / 无人机
+- **社交与云能力**
+  - 开始页支持昵称、Cloud API 地址、本地/远程存档切换
+  - 新增排行榜面板、本地历史战绩、CloudBase 远程排行榜接口
+  - 新增结算分享海报，可导出本地 PNG，也预留 CloudBase SVG 分享图接口
 - **资源方案**
   - 继续使用 repo 内 SVG 资源
   - 玩家、普通怪、Boss、无人机已切到轻量序列帧方案
   - 不引入 atlas 打包或复杂构建管线
+- **Boss 二阶段**
+  - 三个 Boss 都有二阶段独立序列帧
+  - 二阶段新增更长的组合技：连环冲锋、疫爆连射、骨牢压制
 
 ## 明确不做
 
@@ -44,7 +54,7 @@
 
 ### 国际 / 通用入口
 
-- `https://zty-game.vercel.app`
+- `https://zombie-survivor-mobile.vercel.app`
 
 ### 中国大陆 / 微信试玩入口
 
@@ -74,6 +84,35 @@
 当前仓库地址约定为：
 
 - `https://github.com/weis1r/zombie-survivor-mobile`
+
+## 云能力配置
+
+如果你想启用：
+
+- 远程存档
+- 云排行榜
+- CloudBase SVG 分享图
+
+需要把 `Cloud API` 配成你的 CloudBase HTTP 云函数地址，例如：
+
+```text
+https://<你的服务域名>/zombie-api
+```
+
+注意：
+
+- `CloudBase` 体验版可以正常托管静态站点
+- 但体验版默认**不能开启 HTTP 服务**
+- 所以如果你还是体验版，国内镜像可以正常玩，排行榜 / 云存档 / 远程分享图会自动回退到本地模式
+- 想启用这些远程接口，需要把 CloudBase 环境升级到支持 HTTP 服务的套餐
+
+前端会自动请求：
+
+- `GET /leaderboard`
+- `POST /leaderboard`
+- `GET /save`
+- `POST /save`
+- `GET /share-card`
 
 ## 本地运行
 
@@ -131,6 +170,20 @@ cloudbase-dist
 
 把这个目录里的文件上传到 CloudBase 静态托管即可。
 
+如果你已经开通 CloudBase CLI，也可以直接一键部署：
+
+```bash
+CLOUDBASE_ENV_ID=<你的环境ID> npm run deploy:cloudbase
+```
+
+这条命令会同时：
+
+- 部署静态站点
+- 部署 `cloud/functions/zombie-service`
+- 生成 `zombie-api` 这组排行榜 / 存档 / 分享图接口
+
+如果命令行提示当前套餐无法开启 HTTP 服务，说明你现在的 CloudBase 环境还是体验版；这时静态站点仍然会正常更新，但远程接口不会对外开放。
+
 更完整说明见：
 
 - `DEPLOY.md`
@@ -160,7 +213,10 @@ cloudbase-dist
 - `assets/`：角色 / 怪物 / Boss / 无人机 SVG 序列帧与掉落物资源
 - `server.js`：Node 静态服务
 - `scripts/prepare-cloudbase.js`：CloudBase 上传目录生成脚本
+- `scripts/deploy-cloudbase.js`：CloudBase 静态托管 + 云函数自动部署脚本
 - `vercel.json`：Vercel 部署配置
+- `cloud/functions/zombie-service/`：CloudBase HTTP 云函数，提供排行榜 / 远程存档 / 分享图接口
+- `miniprogram/`：微信小程序 `web-view` 壳工程
 - `DEPLOY.md`：Vercel / 通用部署说明
 - `DEPLOY_CN.md`：中国镜像部署说明
 
@@ -168,7 +224,6 @@ cloudbase-dist
 
 - CloudBase 自动化部署脚本
 - 自定义域名与双域名分发
-- 局外成长、天赋树、永久解锁
 - 更完整的 Boss 二阶段专属美术与更长攻击组合
-- 微信小程序版改造
-- 排行榜、分享图、远程存档
+- 原生微信小游戏 / Canvas 小游戏版
+- 排行榜赛季制、好友榜、分享裂变素材

@@ -6,6 +6,9 @@
   "scripts": {
     "start": "node server.js",
     "prepare:cloudbase": "node scripts/prepare-cloudbase.js",
+    "deploy:cloudbase": "node scripts/deploy-cloudbase.js all",
+    "deploy:cloudbase:functions": "node scripts/deploy-cloudbase.js functions",
+    "deploy:cloudbase:hosting": "node scripts/deploy-cloudbase.js hosting",
     "deploy:preview": "npx vercel",
     "deploy:vercel": "npx vercel --prod"
   },
